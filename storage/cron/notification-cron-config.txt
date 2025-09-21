@@ -1,0 +1,128 @@
+# Firmafrisør Notification System - cPanel Cron Job Configuration
+#
+# Copy these cron job configurations to your cPanel cron jobs section
+# Adjust paths according to your server setup
+#
+# IMPORTANT: Replace /path/to/your/project with your actual project path
+# Example: /home/username/public_html/bookingplatform
+
+# =============================================================================
+# HIGH PRIORITY NOTIFICATIONS - Every minute
+# Processes urgent notifications (booking confirmations, cancellations)
+# =============================================================================
+* * * * * cd /path/to/your/project && php artisan notifications:process-high-priority --max-runtime=50 >/dev/null 2>&1
+
+# =============================================================================
+# STANDARD NOTIFICATIONS - Every 2 minutes
+# Processes regular reminders and notifications
+# =============================================================================
+*/2 * * * * cd /path/to/your/project && php artisan notifications:process-queue --queue=standard --max-runtime=110 >/dev/null 2>&1
+
+# =============================================================================
+# PROMOTIONAL NOTIFICATIONS - Every 10 minutes
+# Processes marketing and promotional notifications
+# =============================================================================
+*/10 * * * * cd /path/to/your/project && php artisan notifications:process-queue --queue=promotional --max-runtime=580 >/dev/null 2>&1
+
+# =============================================================================
+# BULK NOTIFICATIONS - Every 30 minutes
+# Processes bulk notifications and low-priority items
+# =============================================================================
+*/30 * * * * cd /path/to/your/project && php artisan notifications:process-queue --queue=bulk --max-runtime=1200 >/dev/null 2>&1
+
+# =============================================================================
+# RETRY FAILED NOTIFICATIONS - Every 15 minutes
+# Retries notifications that failed but are eligible for retry
+# =============================================================================
+*/15 * * * * cd /path/to/your/project && php artisan notifications:retry-failed --max-age=1440 >/dev/null 2>&1
+
+# =============================================================================
+# QUEUE MAINTENANCE - Daily at 2:00 AM
+# Cleans up old notifications and maintains queue health
+# =============================================================================
+0 2 * * * cd /path/to/your/project && php artisan notifications:maintenance --cleanup-days=30 >/dev/null 2>&1
+
+# =============================================================================
+# ANALYTICS PROCESSING - Daily at 3:00 AM
+# Processes notification analytics and generates reports
+# =============================================================================
+0 3 * * * cd /path/to/your/project && php artisan notifications:process-analytics >/dev/null 2>&1
+
+# =============================================================================
+# WEEKLY MAINTENANCE - Sundays at 4:00 AM
+# Deep cleaning and database optimization
+# =============================================================================
+0 4 * * 0 cd /path/to/your/project && php artisan notifications:maintenance --cleanup-days=30 --vacuum >/dev/null 2>&1
+
+# =============================================================================
+# HEALTH CHECKS - Every 5 minutes
+# Monitors notification system health and alerts on issues
+# =============================================================================
+*/5 * * * * cd /path/to/your/project && php artisan notifications:health-check >/dev/null 2>&1
+
+# =============================================================================
+# PROMOTIONAL CAMPAIGNS - Daily at 10:00 AM
+# Processes scheduled promotional campaigns
+# =============================================================================
+0 10 * * * cd /path/to/your/project && php artisan notifications:process-campaigns >/dev/null 2>&1
+
+# =============================================================================
+# REMINDER SCHEDULING - Every 6 hours
+# Schedules future reminders for upcoming appointments
+# =============================================================================
+0 */6 * * * cd /path/to/your/project && php artisan notifications:schedule-future-reminders >/dev/null 2>&1
+
+# =============================================================================
+# NOTES FOR IMPLEMENTATION:
+# =============================================================================
+#
+# 1. Path Configuration:
+#    - Replace "/path/to/your/project" with your actual project path
+#    - Common cPanel paths: /home/username/public_html/projectname
+#
+# 2. PHP Path:
+#    - Some servers require full PHP path: /usr/bin/php or /usr/local/bin/php
+#    - Check with your hosting provider for the correct PHP binary path
+#
+# 3. Output Redirection:
+#    - ">/dev/null 2>&1" suppresses output to prevent email spam
+#    - For debugging, temporarily remove this to see output
+#    - Alternative: ">>/path/to/logfile.log 2>&1" to log output
+#
+# 4. Resource Management:
+#    - Max runtime limits prevent long-running processes
+#    - Adjust batch sizes if you experience timeouts
+#    - Monitor server resources and adjust frequency if needed
+#
+# 5. Testing:
+#    - Test each command manually first: php artisan notifications:process-queue --help
+#    - Start with less frequent scheduling and increase as needed
+#    - Monitor logs for any errors or performance issues
+#
+# 6. Monitoring:
+#    - Check Laravel logs in storage/logs/
+#    - Monitor cPanel cron job logs
+#    - Set up alerts for failed notifications
+#
+# 7. Scaling:
+#    - For high-volume tenants, consider separate cron jobs per tenant
+#    - Increase frequency during peak hours
+#    - Add more worker processes if needed
+#
+# =============================================================================
+# ENVIRONMENT-SPECIFIC CONFIGURATIONS:
+# =============================================================================
+
+# For shared hosting with limited resources:
+# - Reduce frequency of all jobs
+# - Lower batch sizes (--batch-size=20)
+# - Increase max runtime to accommodate slower processing
+
+# For dedicated servers:
+# - Increase frequency for critical notifications
+# - Higher batch sizes (--batch-size=200)
+# - Add parallel processing with multiple workers
+
+# For development environments:
+# - Use longer intervals to avoid overwhelming local resources
+# - Enable logging for debugging: >>storage/logs/cron.log 2>&1

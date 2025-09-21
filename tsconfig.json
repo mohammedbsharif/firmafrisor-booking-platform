@@ -1,0 +1,22 @@
+{
+  "extends": "@vue/tsconfig/tsconfig.dom.json",
+  "include": [
+    "env.d.ts",
+    "resources/**/*",
+    "resources/**/*.vue"
+  ],
+  "exclude": [
+    "resources/views/**/*"
+  ],
+  "compilerOptions": {
+    "composite": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./resources/js/*"],
+      "~/*": ["./resources/*"]
+    },
+    "types": [
+      "vite/client"
+    ]
+  }
+}

@@ -1,0 +1,250 @@
+# Firmafrisør Booking Platform - cPanel Cron Jobs Configuration
+# Copy this configuration to your cPanel cron jobs section
+# Adjust paths to match your hosting environment
+
+# Set environment variables for all cron jobs
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+MAILTO=""
+
+# Application directory
+APP_DIR=/home/username/firmafrisor_app
+
+# =============================================================================
+# HIGH PRIORITY JOBS (Every 1-2 minutes)
+# =============================================================================
+
+# Process urgent notifications and alerts
+* * * * * cd $APP_DIR && /usr/local/bin/php artisan queue:work --queue=urgent,notifications --stop-when-empty --max-time=50 >/dev/null 2>&1
+
+# Process payment verification (for future payment integration)
+*/2 * * * * cd $APP_DIR && /usr/local/bin/php artisan payments:verify >/dev/null 2>&1
+
+# =============================================================================
+# STANDARD PRIORITY JOBS (Every 5 minutes)
+# =============================================================================
+
+# Send booking reminders and confirmations
+*/5 * * * * cd $APP_DIR && /usr/local/bin/php artisan bookings:send-reminders >/dev/null 2>&1
+
+# Process email queue
+*/5 * * * * cd $APP_DIR && /usr/local/bin/php artisan queue:work --queue=emails --stop-when-empty --max-time=240 >/dev/null 2>&1
+
+# Update availability cache for all tenants
+*/5 * * * * cd $APP_DIR && /usr/local/bin/php artisan tenants:run availability:update-cache >/dev/null 2>&1
+
+# Sync tenant data and handle cross-tenant operations
+*/5 * * * * cd $APP_DIR && /usr/local/bin/php artisan tenants:sync >/dev/null 2>&1
+
+# =============================================================================
+# MEDIUM PRIORITY JOBS (Every 15 minutes)
+# =============================================================================
+
+# Process scheduled reports
+*/15 * * * * cd $APP_DIR && /usr/local/bin/php artisan reports:generate-scheduled >/dev/null 2>&1
+
+# Clean up temporary files and expired sessions
+*/15 * * * * cd $APP_DIR && /usr/local/bin/php artisan app:cleanup-temp >/dev/null 2>&1
+
+# Update search indexes
+*/15 * * * * cd $APP_DIR && /usr/local/bin/php artisan scout:import "App\Models\Service" >/dev/null 2>&1
+
+# Process scheduled tasks
+*/15 * * * * cd $APP_DIR && /usr/local/bin/php artisan schedule:run >/dev/null 2>&1
+
+# =============================================================================
+# LOW PRIORITY JOBS (Every 30 minutes)
+# =============================================================================
+
+# Generate analytics and performance reports
+*/30 * * * * cd $APP_DIR && /usr/local/bin/php artisan analytics:process >/dev/null 2>&1
+
+# Update booking statistics
+*/30 * * * * cd $APP_DIR && /usr/local/bin/php artisan bookings:update-stats >/dev/null 2>&1
+
+# Clean up old notifications
+*/30 * * * * cd $APP_DIR && /usr/local/bin/php artisan notifications:cleanup >/dev/null 2>&1
+
+# =============================================================================
+# HOURLY JOBS
+# =============================================================================
+
+# Process general queue jobs
+0 * * * * cd $APP_DIR && /usr/local/bin/php artisan queue:work --stop-when-empty --max-time=3300 >/dev/null 2>&1
+
+# Generate hourly reports
+0 * * * * cd $APP_DIR && /usr/local/bin/php artisan reports:hourly >/dev/null 2>&1
+
+# Check and update availability slots
+0 * * * * cd $APP_DIR && /usr/local/bin/php artisan tenants:run availability:refresh >/dev/null 2>&1
+
+# Send digest notifications
+0 * * * * cd $APP_DIR && /usr/local/bin/php artisan notifications:send-digests >/dev/null 2>&1
+
+# Clean up expired password reset tokens
+0 * * * * cd $APP_DIR && /usr/local/bin/php artisan auth:clear-resets >/dev/null 2>&1
+
+# =============================================================================
+# DAILY JOBS (Run at night to minimize impact)
+# =============================================================================
+
+# Daily database maintenance and optimization
+0 2 * * * cd $APP_DIR && /usr/local/bin/php artisan db:optimize >/dev/null 2>&1
+
+# Generate daily reports
+0 3 * * * cd $APP_DIR && /usr/local/bin/php artisan reports:daily >/dev/null 2>&1
+
+# Clean up old log files (keep 30 days)
+0 4 * * * find $APP_DIR/storage/logs -name "*.log" -mtime +30 -delete >/dev/null 2>&1
+
+# Backup database daily
+0 5 * * * /home/username/firmafrisor_app/deployment/scripts/backup.sh database >/dev/null 2>&1
+
+# Clean up old cache files
+0 6 * * * cd $APP_DIR && /usr/local/bin/php artisan cache:prune-stale-tags >/dev/null 2>&1
+
+# Send daily summary emails
+0 7 * * * cd $APP_DIR && /usr/local/bin/php artisan tenants:run notifications:daily-summary >/dev/null 2>&1
+
+# Update tenant usage statistics
+0 8 * * * cd $APP_DIR && /usr/local/bin/php artisan tenants:update-usage-stats >/dev/null 2>&1
+
+# Clean up old booking data based on retention policies
+0 9 * * * cd $APP_DIR && /usr/local/bin/php artisan bookings:cleanup-old >/dev/null 2>&1
+
+# GDPR compliance: Clean up expired personal data
+0 10 * * * cd $APP_DIR && /usr/local/bin/php artisan gdpr:cleanup-expired >/dev/null 2>&1
+
+# =============================================================================
+# WEEKLY JOBS (Sunday nights)
+# =============================================================================
+
+# Weekly full backup
+0 1 * * 0 /home/username/firmafrisor_app/deployment/scripts/backup.sh full --weekly >/dev/null 2>&1
+
+# Generate weekly reports
+0 2 * * 0 cd $APP_DIR && /usr/local/bin/php artisan reports:weekly >/dev/null 2>&1
+
+# Optimize database tables
+0 3 * * 0 cd $APP_DIR && /usr/local/bin/php artisan db:optimize-tables >/dev/null 2>&1
+
+# Clean up old error logs
+0 4 * * 0 find $APP_DIR/storage/logs -name "laravel-*.log" -mtime +7 -delete >/dev/null 2>&1
+
+# Update search index completely
+0 5 * * 0 cd $APP_DIR && /usr/local/bin/php artisan scout:flush "App\Models\Service" && /usr/local/bin/php artisan scout:import "App\Models\Service" >/dev/null 2>&1
+
+# Run security audit
+0 6 * * 0 cd $APP_DIR && /usr/local/bin/php artisan security:audit >/dev/null 2>&1
+
+# Clean up old activity log entries
+0 7 * * 0 cd $APP_DIR && /usr/local/bin/php artisan activitylog:clean >/dev/null 2>&1
+
+# =============================================================================
+# MONTHLY JOBS (First day of month)
+# =============================================================================
+
+# Monthly full backup with long retention
+0 1 1 * * /home/username/firmafrisor_app/deployment/scripts/backup.sh full --monthly >/dev/null 2>&1
+
+# Generate monthly reports and analytics
+0 2 1 * * cd $APP_DIR && /usr/local/bin/php artisan reports:monthly >/dev/null 2>&1
+
+# Archive old data
+0 3 1 * * cd $APP_DIR && /usr/local/bin/php artisan data:archive-old >/dev/null 2>&1
+
+# Update all tenant configurations
+0 4 1 * * cd $APP_DIR && /usr/local/bin/php artisan tenants:update-configs >/dev/null 2>&1
+
+# Comprehensive security scan
+0 5 1 * * cd $APP_DIR && /usr/local/bin/php artisan security:comprehensive-scan >/dev/null 2>&1
+
+# Clean up old backup files (keep monthly backups for 1 year)
+0 6 1 * * find /home/username/backups/monthly -name "*.tar.gz" -mtime +365 -delete >/dev/null 2>&1
+
+# =============================================================================
+# MAINTENANCE JOBS
+# =============================================================================
+
+# Check application health every 15 minutes
+*/15 * * * * cd $APP_DIR && /usr/local/bin/php artisan health:check >/dev/null 2>&1
+
+# Monitor disk space every hour
+0 * * * * df -h /home/username | awk 'NR==2{if(+$5 > 85) print "Disk usage: " $5}' | mail -s "High Disk Usage Alert" your-email@domain.com >/dev/null 2>&1
+
+# Restart failed queue jobs every 5 minutes
+*/5 * * * * cd $APP_DIR && /usr/local/bin/php artisan queue:restart >/dev/null 2>&1
+
+# Monitor and restart horizon (if using Redis queues)
+*/5 * * * * cd $APP_DIR && /usr/local/bin/php artisan horizon:status | grep -q "running" || /usr/local/bin/php artisan horizon:terminate >/dev/null 2>&1
+
+# =============================================================================
+# TENANT-SPECIFIC JOBS
+# =============================================================================
+
+# Process tenant-specific scheduled tasks
+*/10 * * * * cd $APP_DIR && /usr/local/bin/php artisan tenants:run schedule:run >/dev/null 2>&1
+
+# Update tenant availability windows
+0 */4 * * * cd $APP_DIR && /usr/local/bin/php artisan tenants:run availability:update-windows >/dev/null 2>&1
+
+# Send tenant-specific notifications
+*/20 * * * * cd $APP_DIR && /usr/local/bin/php artisan tenants:run notifications:process >/dev/null 2>&1
+
+# Sync tenant data with central system
+0 */6 * * * cd $APP_DIR && /usr/local/bin/php artisan tenants:sync-central >/dev/null 2>&1
+
+# =============================================================================
+# PERFORMANCE MONITORING
+# =============================================================================
+
+# Log performance metrics every 10 minutes
+*/10 * * * * cd $APP_DIR && /usr/local/bin/php artisan performance:log-metrics >/dev/null 2>&1
+
+# Check response times every 5 minutes
+*/5 * * * * cd $APP_DIR && /usr/local/bin/php artisan monitor:response-times >/dev/null 2>&1
+
+# Monitor memory usage every 30 minutes
+*/30 * * * * cd $APP_DIR && /usr/local/bin/php artisan monitor:memory-usage >/dev/null 2>&1
+
+# =============================================================================
+# ERROR HANDLING AND LOGGING
+# =============================================================================
+
+# Clean up old error reports
+0 1 * * * find $APP_DIR/storage/logs -name "error-*.log" -mtime +14 -delete >/dev/null 2>&1
+
+# Compress old log files
+0 2 * * * find $APP_DIR/storage/logs -name "*.log" -mtime +1 -exec gzip {} \; >/dev/null 2>&1
+
+# Send error summary email (if errors occurred)
+0 23 * * * cd $APP_DIR && /usr/local/bin/php artisan logs:send-error-summary >/dev/null 2>&1
+
+# =============================================================================
+# NOTES FOR CPANEL CONFIGURATION:
+# =============================================================================
+#
+# 1. Replace '/home/username' with your actual cPanel username path
+# 2. Verify PHP path with 'which php' command in cPanel terminal
+# 3. Some shared hosts use '/opt/cpanel/ea-php82/root/usr/bin/php' or similar
+# 4. Test each cron job individually before enabling all
+# 5. Monitor cron job execution in cPanel logs
+# 6. Adjust timing based on your hosting provider's limits
+# 7. Some hosts limit cron job frequency - adjust accordingly
+# 8. Consider using wget/curl for critical jobs as backup:
+#    */5 * * * * wget -q -O - "https://yourdomain.com/cron/bookings-reminders" >/dev/null 2>&1
+#
+# =============================================================================
+# CPANEL SPECIFIC COMMANDS (Alternative format):
+# =============================================================================
+#
+# If your cPanel requires different format, use these examples:
+#
+# Command: /usr/local/bin/php
+# Path: /home/username/firmafrisor_app
+# Arguments: artisan queue:work --stop-when-empty
+#
+# Or use full path format:
+# /usr/local/bin/php /home/username/firmafrisor_app/artisan command:name
+#
+# =============================================================================

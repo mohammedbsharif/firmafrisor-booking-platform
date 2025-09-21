@@ -1,0 +1,75 @@
+# Laravel
+/vendor
+/node_modules
+/public/hot
+/public/storage
+/storage/*.key
+/storage/app/tenant-uploads
+.env
+.env.backup
+.env.production
+.phpunit.result.cache
+Homestead.json
+Homestead.yaml
+auth.json
+npm-debug.log
+yarn-error.log
+
+# IDE
+/.vscode
+/.idea
+*.swp
+*.swo
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Logs
+/storage/logs/*.log
+
+# Cache
+/bootstrap/cache/*.php
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+
+# Testing
+/tests/coverage
+/phpunit.xml
+
+# Deployment
+/public/.htaccess.backup
+/public/mix-manifest.json
+
+# cPanel specific
+.cpanel.yml
+error_log
+/.well-known/
+
+# Backup files
+*.bak
+*.backup
+*.old
+
+# Temporary files
+*.tmp
+*.temp
+
+# SSL certificates
+*.pem
+*.crt
+*.key
+
+# Database dumps
+*.sql
+*.dump
+
+# Sensitive files
+/config/database.production.php
+/config/mail.production.php
